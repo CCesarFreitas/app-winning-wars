@@ -42,3 +42,5 @@
 .mural-note button[data-read]:hover{background:#ffffff14;border-color:var(--note-accent)}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.mural-note:hover{box-shadow:0 0 0 2px #ffffff06,0 14px 28px #0005}.mural-note[data-fixed=true]:hover{box-shadow:0 0 0 3px #e4c47716,0 14px 30px #0005}}
 @media(max-width:600px){.mural-top h2{font-size:25px}.mural-note h3{font-size:21px}.mural-note[data-fixed=true]{padding-top:22px}.mural-note button[data-read]{min-height:40px}}
+
+.mural-link{color:#ffe3a0;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;font-weight:800}.mural-link:hover{color:#fff}.mural-link:focus-visible{outline:2px solid #c4a4e4;outline-offset:3px}
