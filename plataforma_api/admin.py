@@ -273,6 +273,8 @@ def _resumo_participacao() -> dict[str, int]:
 
 
 def instalar_rotas_admin(app, caminho_sqlite: str) -> None:
+    from .mural import instalar_mural
+    instalar_mural(app, caminho_sqlite, _sessao)
     @app.post("/v1/admin/login")
     def login_admin(credenciais: Credenciais, request: Request, response: Response):
         ip = _ip(request)

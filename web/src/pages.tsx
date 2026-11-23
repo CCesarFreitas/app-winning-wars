@@ -1,3 +1,4 @@
+import { Mural } from "./Mural";
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, LayoutsDuplicadosError } from "./api";
@@ -41,6 +42,7 @@ export function HomePage() {
         </div>
       </section>
 
+      <Mural />
       {loading && <Loading />}
       {error && <ErrorState message={error} onRetry={recarregar} />}
       {!loading && !error && (
