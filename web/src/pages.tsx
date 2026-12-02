@@ -16,11 +16,11 @@ import { playerForPeriod } from "./playerPeriod";
 import { exportCompactRanking, exportContributionRanking, exportDetailedRanking, exportPlayerFeedback } from "./rankingExport";
 
 export function HomePage() {
-  const { ranking, loading, error, recarregar } = useRanking();
+  const { ranking, temporada: temporadaAtual, mesFinalizado, loading, error, recarregar } = useRanking();
   const { session } = useAdmin();
   const lider = ranking[0];
   const pontos = ranking.reduce((total, player) => total + player.total, 0);
-  const temporada = temporadaLabel(lider?.temporada);
+  const temporada = temporadaLabel(temporadaAtual);
   const [clan, setClan] = useState<ClanResponse | null>(null);
   useEffect(() => { api.clan().then(setClan).catch(() => undefined); }, []);
 
@@ -28,7 +28,7 @@ export function HomePage() {
     <div className="page home-page">
       <section className="hero">
         <div className="hero-copy">
-          <span className="battle-status"><i className="live-dot" /> Temporada em disputa · {temporada}</span>
+          <span className="battle-status"><i className="live-dot" /> {mesFinalizado ? "Temporada encerrada" : "Temporada em disputa"} · {temporada}</span>
           <h1>App de Suporte do Clã<br /><em>Winning Wars</em></h1>
           <p>Acompanhe a competição dos passes em tempo real, consulte o desempenho individual dos membros e encontre layouts de guerra e rankeada, informações sobre eventos e torneios da comunidade Winning Wars.</p>
           <div className="hero-actions">
@@ -766,6 +766,7 @@ function DrawResultCard({ result, previous }: { result: AdminDrawRecord; previou
 }
 
 export function AdminMonthClosePage() {
+  const { recarregar: atualizarTemporada } = useRanking();
   const [data, setData] = useState<AdminMonthCloseResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -787,7 +788,7 @@ export function AdminMonthClosePage() {
         ? await api.adminMonthOpenNext(data.temporada, confirmation)
         : await api.adminMonthFinalize(data.temporada, confirmation);
       setNotice(response.status === "FINALIZADO_E_CONFERIDO" ? `${data.temporada_nome} foi arquivado e bloqueado com sucesso.` : response.status === "NOVA_TEMPORADA_ABERTA_E_CONFERIDA" ? `${data.proxima_temporada_nome} foi aberta com a área de pontuação limpa.` : response.status);
-      setConfirmation(""); await api.adminMonthClose().then(setData);
+      setConfirmation(""); atualizarTemporada(); await api.adminMonthClose().then(setData);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Não foi possível concluir a operação."); }
     finally { setSubmitting(false); }
   };

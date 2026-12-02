@@ -20,7 +20,7 @@ const nav = [
 ];
 
 export function Shell() {
-  const { ranking } = useRanking();
+  const { temporada: temporadaAtual, mesFinalizado } = useRanking();
   const { session } = useAdmin();
   const visibleNav = nav.filter((item) => !item.admin || session.autenticado);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -29,7 +29,7 @@ export function Shell() {
     nav.find((item) => item.to === "/layouts/guerra")!,
     nav.find((item) => item.to === "/layouts/rankeada")!,
   ];
-  const temporada = temporadaLabel(ranking[0]?.temporada);
+  const temporada = temporadaLabel(temporadaAtual);
   return (
     <div className="app-shell royal-shell">
       <header className="royal-header">
@@ -41,7 +41,7 @@ export function Shell() {
           </span>
         </div>
         <div className="royal-status">
-          <span className="season-chip royal-season"><b>Temporada em disputa</b><strong>{temporada}</strong></span>
+          <span className="season-chip royal-season"><b>{mesFinalizado ? "Temporada encerrada" : "Temporada em disputa"}</b><strong>{temporada}</strong></span>
           <span className="engine-status"><i className="live-dot" />Ranking em tempo real</span>
         </div>
         <div className="topbar-actions royal-actions">

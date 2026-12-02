@@ -82,6 +82,7 @@ async function postJson<T>(path: string, body?: unknown): Promise<T> {
 }
 
 export const api = {
+  season: () => getJson<{ temporada: string; mes_finalizado: boolean }>("/v1/season"),
   podiumArchives: () => getJson<{ temporadas: import('./podiumExport').ArchivedPodium[] }>('/v1/admin/podium-art'),
   ranking: () => getJson<RankingEntry[]>("/v1/ranking"),
   rankingDetails: () => getJson<RankingDetailsResponse>("/v1/ranking/details"),
