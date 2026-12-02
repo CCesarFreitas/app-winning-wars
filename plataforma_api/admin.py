@@ -370,6 +370,15 @@ def instalar_rotas_admin(app, caminho_sqlite: str) -> None:
         except (OSError, ValueError, sqlite3.Error) as erro:
             raise HTTPException(status_code=503, detail="fechamento_indisponivel") from erro
 
+    @app.get('/v1/admin/podium-art')
+    def podios_arquivados(request: Request):
+        _sessao(request)
+        from .podio import obter_podios
+        try:
+            return obter_podios()
+        except (ValueError, KeyError, OSError) as erro:
+            raise HTTPException(503, 'Arquivo do pódio indisponível para conferência.') from erro
+
     @app.post("/v1/admin/month-close/finalize")
     def finalizar_mes_admin(dados: ConfirmacaoFechamento, request: Request):
         sessao = _sessao(request)
