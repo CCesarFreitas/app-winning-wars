@@ -275,6 +275,8 @@ def _resumo_participacao() -> dict[str, int]:
 def instalar_rotas_admin(app, caminho_sqlite: str) -> None:
     from .mural import instalar_mural
     instalar_mural(app, caminho_sqlite, _sessao)
+    from .cwl import instalar_cwl
+    reservas_cwl = instalar_cwl(app, caminho_sqlite, _sessao)
     @app.post("/v1/admin/login")
     def login_admin(credenciais: Credenciais, request: Request, response: Response):
         ip = _ip(request)
@@ -489,6 +491,9 @@ def instalar_rotas_admin(app, caminho_sqlite: str) -> None:
     def excluir_layout_admin(dados: LayoutExcluir, request: Request):
         sessao = _sessao(request)
         try:
+            if dados.tipo == "CWL":
+                with reservas_cwl.permitir_exclusao(dados.link):
+                    return excluir_layout(sessao["usuario"], dados.link, dados.tipo, dados.cv)
             return excluir_layout(sessao["usuario"], dados.link, dados.tipo, dados.cv)
         except (ValueError, PermissionError) as erro:
             raise HTTPException(status_code=409, detail=str(erro)) from erro

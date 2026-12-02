@@ -82,6 +82,9 @@ async function postJson<T>(path: string, body?: unknown): Promise<T> {
 }
 
 export const api = {
+  cwlLayouts: () => getJson<import('./CwlLayouts').CwlData>('/v1/cwl/layouts'),
+  cwlReserve: (dados: import('./CwlLayouts').CwlChoice) => postJson<{ ok: boolean }>('/v1/cwl/reserve', dados),
+  cwlRelease: (dados: { pedido_id: string; edicao: string; reserva_id: string; motivo: string }) => postJson<{ ok: boolean }>('/v1/admin/cwl/release', dados),
   season: () => getJson<{ temporada: string; mes_finalizado: boolean }>("/v1/season"),
   podiumArchives: () => getJson<{ temporadas: import('./podiumExport').ArchivedPodium[] }>('/v1/admin/podium-art'),
   ranking: () => getJson<RankingEntry[]>("/v1/ranking"),
@@ -122,9 +125,9 @@ export const api = {
     postJson<AdminManualProposal>("/v1/admin/manual/proposal", { tag, atividade, valor }),
   adminManualBatch: (atividade: "JogosCla" | "Eventos", entradas: Array<{ tag: string; nome: string; valor: number }>) =>
     postJson<AdminWriteResult>("/v1/admin/manual/batch", { atividade, entradas }),
-  adminLayoutsBatch: (tipo: "Guerra" | "Rankeada", cv: number, itens: AdminLayoutItemInput[]) =>
+  adminLayoutsBatch: (tipo: "Guerra" | "Rankeada" | "CWL", cv: number, itens: AdminLayoutItemInput[]) =>
     postJson<AdminLayoutsResult>("/v1/admin/layouts/batch", { tipo, cv, itens }),
-  adminLayoutDelete: (tipo: "Guerra" | "Rankeada", cv: number, link: string) =>
+  adminLayoutDelete: (tipo: "Guerra" | "Rankeada" | "CWL", cv: number, link: string) =>
     postJson<AdminLayoutDeleteResult>("/v1/admin/layouts/delete", { tipo, cv, link }),
   adminTournamentStart: (nome: string, modo: string, cv: number | "Todos", tags: string[]) =>
     postJson<AdminWriteResult>("/v1/admin/tournament/start", { nome, modo, cv, tags }),

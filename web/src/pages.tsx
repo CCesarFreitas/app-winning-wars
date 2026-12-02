@@ -1,3 +1,4 @@
+import { CwlLayouts, CwlTabs } from "./CwlLayouts";
 import { PodiumArt } from './PodiumArt';
 import { Mural } from "./Mural";
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
@@ -273,6 +274,11 @@ export function AuditPage() {
 const CVS = LAYOUT_TOWN_HALLS;
 
 export function LayoutsPage() {
+  const { tipo } = useParams();
+  return tipo === 'cwl' ? <CwlLayouts publisher={(cv, refresh) => <LayoutPublisher tipo="CWL" cv={cv} onPublished={refresh} />} /> : <StandardLayoutsPage />;
+}
+
+function StandardLayoutsPage() {
   const { tipo = "guerra" } = useParams();
   const { session } = useAdmin();
   const rankeada = tipo === "rankeada";
@@ -312,7 +318,8 @@ export function LayoutsPage() {
     } finally { setDeletingLink(""); }
   };
   useEffect(load, [tipoApi, cv]);
-  return <div className="page">
+  return <div className={`page ${rankeada ? "" : "normal-war-page"}`}>
+    {!rankeada && <CwlTabs />}
     <PageHeader eyebrow="Arsenal de bases" title={rankeada ? "Layouts Rankeada" : "Layouts oficiais de guerra"} description="Escolha seu Centro de Vila, analise a defesa e abra o layout diretamente no Clash of Clans." />
     <div className="cv-selector" role="tablist" aria-label="Centro de Vila">
       {CVS.map((value) => <button key={value} className={cv === value ? "active" : ""} onClick={() => setCv(value)}><TownHallImage cv={value} alt="" /><span>CV {value}</span></button>)}
@@ -849,7 +856,7 @@ async function otimizarLayout(file: File): Promise<string> {
   }
 }
 
-function LayoutPublisher({ tipo, cv, onPublished }: { tipo: "Guerra" | "Rankeada"; cv: number; onPublished: () => void }) {
+function LayoutPublisher({ tipo, cv, onPublished }: { tipo: "Guerra" | "Rankeada" | "CWL"; cv: number; onPublished: () => void }) {
   const [links, setLinks] = useState("");
   const [descriptions, setDescriptions] = useState("");
   const [imageUrls, setImageUrls] = useState("");

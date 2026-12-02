@@ -288,8 +288,15 @@ def _upload_cloudinary(dados: bytes, tipo: str, cv: int) -> str:
 
 def preparar_layouts_lote(admin: str, tipo: str, cv: int,
                            itens: list[dict[str, Any]], agora: str) -> list[dict[str, Any]]:
-    if tipo not in {"Guerra", "Rankeada"} or type(cv) is not int or not 9 <= cv <= 19:
+    if tipo not in {"Guerra", "Rankeada", "CWL"} or type(cv) is not int or not 9 <= cv <= 19:
         raise ValueError("Tipo ou Centro de Vila invalido")
+    if tipo == "CWL":
+        if cv not in (18, 19):
+            raise ValueError("Layouts CWL devem ser CV 18 ou CV 19")
+        from .cwl import identidade_layout
+        identidades = [identidade_layout(item.get("link", "")) for item in itens]
+        if len(identidades) != len(set(identidades)):
+            raise ValueError("Layout CWL repetido no lote")
     if not 1 <= len(itens) <= 20:
         raise ValueError("O lote deve conter de 1 a 20 layouts")
     resultado, links, tamanho_total = [], set(), 0
@@ -344,6 +351,13 @@ def publicar_layouts(admin: str, tipo: str, cv: int,
         duplicados = []
         for indice_lote, item in enumerate(preparados, 1):
             linha = existentes.get(item["Link"])
+            if not linha and tipo == "CWL":
+                from .cwl import identidade_layout
+                for existente in linhas_antes[1:]:
+                    registro_cwl = dict(zip(cabecalho, existente))
+                    if registro_cwl.get("Tipo", "").strip() == "CWL" and identidade_layout(registro_cwl.get("Link", "")) == identidade_layout(item["Link"]):
+                        linha = existente
+                        break
             if not linha:
                 continue
             registro = dict(zip(cabecalho, linha))
@@ -397,7 +411,7 @@ def publicar_layouts(admin: str, tipo: str, cv: int,
 def excluir_layout(admin: str, link: str, tipo: str, cv: int) -> dict[str, Any]:
     """Remove da planilha todas as linhas do link, preservando a imagem externa."""
     link_validado = _url_layout_oficial(link)
-    if tipo not in {"Guerra", "Rankeada"} or type(cv) is not int or not 9 <= cv <= 19:
+    if tipo not in {"Guerra", "Rankeada", "CWL"} or type(cv) is not int or not 9 <= cv <= 19:
         raise ValueError("Tipo ou Centro de Vila invalido")
     with _LOCK:
         planilha = _planilha_escrita()
