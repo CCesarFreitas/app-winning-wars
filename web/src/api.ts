@@ -81,7 +81,10 @@ async function postJson<T>(path: string, body?: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
+export interface ClanStats { tag: string; sequencia: number | null; vitorias: number | null; consultado_em: string | null; carregando: boolean }
+
 export const api = {
+  clanStats: () => getJson<{ clas: ClanStats[] }>("/v1/planning/clan-stats"),
   cwlLayouts: () => getJson<import('./CwlLayouts').CwlData>('/v1/cwl/layouts'),
   cwlReserve: (dados: import('./CwlLayouts').CwlChoice) => postJson<{ ok: boolean }>('/v1/cwl/reserve', dados),
   cwlRelease: (dados: { pedido_id: string; edicao: string; reserva_id: string; motivo: string }) => postJson<{ ok: boolean }>('/v1/admin/cwl/release', dados),

@@ -66,6 +66,14 @@ def instalar_rotas(app, caminho_sqlite: str | None = None) -> None:
         except (OSError, ValueError, sqlite3.Error) as erro:
             raise HTTPException(status_code=503, detail="planejamento_indisponivel") from erro
 
+    @app.get("/v1/planning/clan-stats")
+    def estatisticas_clas_v1():
+        from .estatisticas_clas import perfis, tags_planejamento
+        try:
+            return perfis.consultar(tags_planejamento(obter_planejamento(caminho)))
+        except (OSError, ValueError, sqlite3.Error) as erro:
+            raise HTTPException(status_code=503, detail="estatisticas_clas_indisponiveis") from erro
+
     @app.get("/v1/clan")
     def cla_v1():
         try:

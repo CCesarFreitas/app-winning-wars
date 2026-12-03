@@ -1,3 +1,5 @@
+import { ClanWarStats } from "./ClanWarStats";
+import type { ClanStats } from "./api";
 import { CwlLayouts, CwlTabs } from "./CwlLayouts";
 import { PodiumArt } from './PodiumArt';
 import { Mural } from "./Mural";
@@ -364,6 +366,22 @@ function sideForClan(war: PlanningEnvelope, tag: string): PlanningClan | null {
 }
 
 export function PlanningPage() {
+  const [clanStats, setClanStats] = useState<ClanStats[]>([]);
+  const [statsLoading, setStatsLoading] = useState(true);
+  useEffect(() => {
+    let active = true; let timer = 0;
+    const refresh = async () => {
+      let delay = 300000;
+      try {
+        const result = await api.clanStats();
+        if (active) { setClanStats(result.clas); setStatsLoading(false); }
+        if (result.clas.some(c => c.carregando)) delay = 4000;
+      } catch { if (active) setStatsLoading(false); delay = 60000; }
+      if (active) timer = window.setTimeout(refresh, delay);
+    };
+    void refresh();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, []);
   const [data, setData] = useState<Awaited<ReturnType<typeof api.planning>> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -392,8 +410,8 @@ export function PlanningPage() {
     {data && !loading && !error && <>
       <section className="planning-status"><div><span className="live-dot" /><strong>{data.grupo ? `Liga ${data.grupo.dados.season}` : "Sem Liga ativa"}</strong><small>Atualizado em {dataAtividade(data.publicado_em)}</small></div><span>{data.pendencias.length ? `${data.pendencias.length} consultas pendentes` : "Dados conferidos"}</span></section>
       {latestWar && wwSide && currentOpponent && <section className="planning-current"><div><span className="eyebrow">Escalação mais recente · rodada {latestWar.rodada}</span><h2>Winning Wars × {currentOpponent.name}</h2><p>{latestWar.dados.teamSize} × {latestWar.dados.teamSize} · {latestWar.dados.state === "warEnded" ? "encerrada" : latestWar.dados.state === "inWar" ? "em disputa" : "em preparação"}</p></div><div className="planning-duel"><CvBars members={wwSide.members} label="Winning Wars escalado" /><CvBars members={currentOpponent.members} label={`${currentOpponent.name} escalado`} /></div></section>}
-      <section className="section-block"><div className="section-title"><div><span className="eyebrow">Elencos inscritos</span><h2>Quantidade detalhada de CV por clã</h2><p>Distribuição completa do grupo de Liga informada pela Supercell.</p></div></div><div className="planning-clan-grid">{clans.map((clan) => <article className={clan.tag === MAIN_CLAN_TAG ? "ours" : ""} key={clan.tag}><header><div><small>{clan.tag === MAIN_CLAN_TAG ? "Nosso clã" : "Adversário"}</small><strong>{clan.name}</strong><span>{clan.tag}</span></div><b>{clan.members.length}</b></header><CvBars members={clan.members} label="Inscritos" /></article>)}</div></section>
-      {!!opponents.length && <section className="section-block opponent-intelligence"><div className="section-title"><div><span className="eyebrow">Inteligência de batalha</span><h2>Perfil observado do adversário</h2><p>Estatísticas calculadas apenas com ataques disponibilizados pela API oficial.</p></div><label><span>Selecionar clã</span><select value={chosenTag} onChange={(event) => setOpponentTag(event.target.value)}>{opponents.map((clan) => <option key={clan.tag} value={clan.tag}>{clan.name} · {clan.tag}</option>)}</select></label></div>{chosen && <><div className="planning-metrics"><article><small>Guerras observadas</small><strong>{observedWars.length}</strong></article><article><small>Ataques registrados</small><strong>{observedAttacks.length}</strong></article><article><small>Taxa de três estrelas</small><strong>{observedAttacks.length ? `${Math.round((triples / observedAttacks.length) * 100)}%` : "—"}</strong></article><article><small>Destruição média</small><strong>{observedAttacks.length ? `${avgDestruction.toFixed(1)}%` : "—"}</strong></article><article><small>Duração média</small><strong>{durations.length ? `${Math.round(avgDuration)} s` : "—"}</strong></article></div><CvBars members={chosen.members} label={`${chosen.name} · elenco inscrito`} /></>}</section>}
+      <section className="section-block"><div className="section-title"><div><span className="eyebrow">Elencos inscritos</span><h2>Quantidade detalhada de CV por clã</h2><p>Distribuição completa do grupo de Liga informada pela Supercell.</p></div></div><div className="planning-clan-grid">{clans.map((clan) => <article className={clan.tag === MAIN_CLAN_TAG ? "ours" : ""} key={clan.tag}><header><div><small>{clan.tag === MAIN_CLAN_TAG ? "Nosso clã" : "Adversário"}</small><strong>{clan.name}</strong><span>{clan.tag}</span></div><b>{clan.members.length}</b></header><ClanWarStats stats={clanStats.find(item => item.tag === clan.tag)} loading={statsLoading} /><CvBars members={clan.members} label="Inscritos" /></article>)}</div></section>
+      {!!opponents.length && <section className="section-block opponent-intelligence"><div className="section-title"><div><span className="eyebrow">Inteligência de batalha</span><h2>Perfil observado do adversário</h2><p>Estatísticas calculadas apenas com ataques disponibilizados pela API oficial.</p></div><label><span>Selecionar clã</span><select value={chosenTag} onChange={(event) => setOpponentTag(event.target.value)}>{opponents.map((clan) => <option key={clan.tag} value={clan.tag}>{clan.name} · {clan.tag}</option>)}</select></label></div>{chosen && <><div className="planning-metrics"><article><small>Guerras observadas</small><strong>{observedWars.length}</strong></article><article><small>Ataques registrados</small><strong>{observedAttacks.length}</strong></article><article><small>Taxa de três estrelas</small><strong>{observedAttacks.length ? `${Math.round((triples / observedAttacks.length) * 100)}%` : "—"}</strong></article><article><small>Destruição média</small><strong>{observedAttacks.length ? `${avgDestruction.toFixed(1)}%` : "—"}</strong></article><article><small>Duração média</small><strong>{durations.length ? `${Math.round(avgDuration)} s` : "—"}</strong></article></div><ClanWarStats stats={clanStats.find(item => item.tag === chosen.tag)} loading={statsLoading} /><CvBars members={chosen.members} label={`${chosen.name} · elenco inscrito`} /></>}</section>}
       <div className="planning-disclaimer"><strong>Limite dos dados da Supercell</strong><span>A API informa CV, escalações, alvos, estrelas, destruição e duração. Ela não informa tropas, feitiços, máquinas ou composição do exército; por isso o app não inventa esses dados.</span></div>
     </>}
   </div>;
