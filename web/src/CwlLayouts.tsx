@@ -29,6 +29,7 @@ export function CwlLayouts({ publisher }: { publisher: (cv: number, refresh: () 
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [choices, setChoices] = useState<Record<string, string>>({});
+  const [identified, setIdentified] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<{ payload: CwlChoice; nome: string; previous: boolean } | null>(null);
   const [release, setRelease] = useState<CwlReservation | null>(null);
   const [reason, setReason] = useState('');
@@ -48,7 +49,9 @@ export function CwlLayouts({ publisher }: { publisher: (cv: number, refresh: () 
     if (!pending || busy) return;
     setBusy(true); setError('');
     try {
-      await api.cwlReserve(pending.payload); setNotice(`Layout escolhido para ${pending.nome}. Agora copie a base e ative-a no jogo.`); setPending(null); await load();
+      await api.cwlReserve(pending.payload);
+      setIdentified(old => ({ ...old, [pending.payload.layout_id]: pending.payload.pedido_id }));
+      setNotice(`Layout escolhido para ${pending.nome}. Agora copie a base e ative-a no jogo.`); setPending(null); await load();
     } catch (e) { await load(); setError(e instanceof Error ? e.message : 'Falha ao reservar. Confira a lista antes de repetir.'); }
     finally { setBusy(false); }
   };
@@ -78,12 +81,13 @@ export function CwlLayouts({ publisher }: { publisher: (cv: number, refresh: () 
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {notice && <div className="admin-success" role="status">{notice}</div>}
     {data && <>
-      <section className="cwl-intro"><div><small>EDIÇÃO CWL</small><strong>{temporadaLabel(data.edicao)}</strong></div><p>Selecione sua vila no layout e confirme. <b>Sem login.</b><br /><small>A escolha identifica a vila informada; não comprova quem fez a reserva.</small></p><button className="secondary-button" onClick={() => void load()}>Atualizar escolhas</button></section>
+      <section className="cwl-intro"><div><small>EDIÇÃO CWL</small><strong>{temporadaLabel(data.edicao)}</strong></div><p>Identifique sua vila e confirme a escolha para liberar o link. <b>Sem login.</b><br /><small>A escolha identifica a vila informada; não comprova quem fez a reserva.</small></p><button className="secondary-button" onClick={() => void load()}>Atualizar escolhas</button></section>
       <div className="cv-selector" role="group" aria-label="Centro de Vila">{[19, 18].map(value => <button key={value} className={cv === value ? 'active' : ''} onClick={() => setCv(value)}><TownHallImage cv={value} alt="" /><span>CV {value}</span></button>)}</div>
       {session.autenticado && publisher(cv, () => void load())}
       <div className="cwl-summary"><span><b>{layouts.filter(l => !reservations.has(l.id)).length}</b> disponíveis</span><span><b>{layouts.filter(l => reservations.has(l.id)).length}</b> já escolhidos</span><label>Mostrar <select value={filter} onChange={e => setFilter(e.target.value)}><option value="all">Todos os layouts</option><option value="free">Somente disponíveis</option><option value="taken">Já escolhidos</option></select></label></div>
       <div className="layout-grid">{visible.map(layout => {
         const reservation = reservations.get(layout.id);
+        const canCopy = !!reservation && identified[layout.id] === reservation.reserva_id;
         return <article className={`layout-card cwl-card ${reservation ? 'cwl-taken' : ''}`} key={layout.id}>
           <div className="layout-image">{layout.imagem_url ? <a href={layout.imagem_url} target="_blank" rel="noreferrer" aria-label="Ampliar imagem do layout"><img src={layout.imagem_url} alt={`Layout CWL ${layout.cv}`} loading="lazy" /></a> : <TownHallImage cv={cv} alt="" />}<span className="cwl-badge">{reservation ? 'JÁ ESCOLHIDO' : 'DISPONÍVEL'}</span></div>
           <div className="layout-card-body"><small>{layout.cv} · CWL</small><p>{layout.descricao || 'Base para a Liga de Clãs'}</p>
@@ -94,7 +98,11 @@ export function CwlLayouts({ publisher }: { publisher: (cv: number, refresh: () 
                 const previous = data.reservas.find(r => r.player_tag === member.tag);
                 setPending({ nome: `${member.nome} · ${member.tag}`, previous: !!previous, payload: { pedido_id: crypto.randomUUID(), edicao: data.edicao, layout_id: layout.id, player_tag: member.tag, reserva_anterior: previous?.reserva_id || null } }); setError('');
               }}>Confirmar escolha</button></> : <button className="secondary-button" disabled>✓ Layout já escolhido</button>}
-            <a className="secondary-button" href={layout.link} target="_blank" rel="noreferrer">Copiar layout no Clash ↗</a>
+            {canCopy ? <a className="primary-button" href={layout.link} target="_blank" rel="noreferrer">Copiar layout no Clash ↗</a> : reservation ? <>
+              <label className="cwl-member-label">Identifique a vila responsável para acessar o link<select aria-label="Identificar vila responsável" value={choices[layout.id] || ''} onChange={e => setChoices(old => ({ ...old, [layout.id]: e.target.value }))} disabled={busy}><option value="">Selecione a vila…</option><option value={reservation.player_tag}>{reservation.nome} · {reservation.player_tag}</option></select></label>
+              <button className="primary-button" disabled={busy || choices[layout.id] !== reservation.player_tag} onClick={() => setIdentified(old => ({ ...old, [layout.id]: reservation.reserva_id }))}>Confirmar vila e liberar link</button>
+            </> : <small className="cwl-link-locked">🔒 Selecione a vila e confirme a escolha para acessar o link.</small>}
+
             {session.autenticado && <button className="cwl-admin-action" onClick={() => { if (reservation) { setRelease(reservation); setReason(''); } else setRemove(layout); }} disabled={busy}>{reservation ? 'Admin · liberar reserva' : 'Admin · excluir layout'}</button>}
           </div>
         </article>;
