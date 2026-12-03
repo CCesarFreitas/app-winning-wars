@@ -175,7 +175,8 @@ def _ultima_versao(caminho: str | Path, tipo: str, chave: str) -> dict[str, Any]
 
 
 def obter_planejamento(caminho_sqlite: str | Path) -> dict[str, Any]:
-    documento = _ultima_versao(caminho_sqlite, "planejamento", "atual")
+    from .leitura_operacional import ler_documento
+    documento = ler_documento(caminho_sqlite, "planejamento", "atual")
     if documento.get("versao") != 1 or not isinstance(documento.get("guerras_liga"), list):
         raise ValueError("Planejamento publico invalido")
     return documento
